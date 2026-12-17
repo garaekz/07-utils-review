@@ -2,6 +2,8 @@
  * Shared string, date and array helpers.
  */
 
+import { Temporal } from "@js-temporal/polyfill";
+
 /**
  * Turns a title into a URL-friendly slug.
  *
@@ -42,17 +44,38 @@ export function formatDuration(ms: number): string {
   return `${seconds}s`;
 }
 
+export type ParsedIsoDate =
+  | Temporal.PlainDate
+  | Temporal.PlainDateTime
+  | Temporal.Instant;
+
 /**
- * Parses an ISO 8601 date ("2024-03-15") or date-time
- * ("2024-03-15T10:30:00Z") string. Returns null when the input is not a
- * valid date.
+ * Keeps dates and unzoned date-times independent of the host time zone.
+ * A Z or numeric offset identifies an exact instant. Invalid input returns null.
  */
-export function parseIsoDate(value: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}/.test(value)) {
+export function parseIsoDate(value: string): ParsedIsoDate | null {
+  // Limit the accepted syntax and select the Temporal type before parsing.
+  const isoPattern =
+    /^\d{4}-\d{2}-\d{2}(?:T(\d{2}:\d{2}(?::[0-5]\d(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?)?$/;
+  const match = isoPattern.exec(value);
+  if (!match) {
     return null;
   }
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
+
+  const [, time, offset] = match;
+  try {
+    if (!time) {
+      return Temporal.PlainDate.from(value);
+    }
+    return offset
+      ? Temporal.Instant.from(value)
+      : Temporal.PlainDateTime.from(value);
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return null;
+    }
+    throw error;
+  }
 }
 
 /**
