@@ -2,6 +2,8 @@
  * Shared string, date and array helpers.
  */
 
+import { Temporal } from "@js-temporal/polyfill";
+
 /**
  * Turns a title into a lowercase Unicode slug with single hyphen separators.
  *
@@ -43,31 +45,38 @@ export function formatDuration(ms: number): string {
   return `${seconds}s`;
 }
 
+export type ParsedIsoDate =
+  | Temporal.PlainDate
+  | Temporal.PlainDateTime
+  | Temporal.Instant;
+
 /**
- * Parses YYYY-MM-DD or an ISO date-time such as 2024-03-15T10:30:00Z.
- * Dates use UTC. Date-times without a zone use local time.
- * Returns null for invalid input.
+ * Keeps dates and unzoned date-times independent of the host time zone.
+ * A Z or numeric offset identifies an exact instant. Invalid input returns null.
  */
-export function parseIsoDate(value: string): Date | null {
+export function parseIsoDate(value: string): ParsedIsoDate | null {
+  // Limit the accepted syntax and select the Temporal type before parsing.
   const isoPattern =
-    /^(\d{4}-\d{2}-(\d{2}))(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+    /^\d{4}-\d{2}-\d{2}(?:T(\d{2}:\d{2}(?::[0-5]\d(?:\.\d+)?)?)(Z|[+-]\d{2}:?\d{2})?)?$/;
   const match = isoPattern.exec(value);
   if (!match) {
     return null;
   }
 
-  // Date normalizes overflowing days. Check before applying a time zone offset.
-  const [, datePart, day] = match;
-  const calendarDate = new Date(datePart);
-  if (calendarDate.getUTCDate() !== Number(day)) {
-    return null;
+  const [, time, offset] = match;
+  try {
+    if (!time) {
+      return Temporal.PlainDate.from(value);
+    }
+    return offset
+      ? Temporal.Instant.from(value)
+      : Temporal.PlainDateTime.from(value);
+  } catch (error) {
+    if (error instanceof RangeError) {
+      return null;
+    }
+    throw error;
   }
-  if (value === datePart) {
-    return calendarDate;
-  }
-
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? null : date;
 }
 
 /**
