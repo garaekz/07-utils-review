@@ -43,14 +43,28 @@ export function formatDuration(ms: number): string {
 }
 
 /**
- * Parses an ISO 8601 date ("2024-03-15") or date-time
- * ("2024-03-15T10:30:00Z") string. Returns null when the input is not a
- * valid date.
+ * Parses YYYY-MM-DD or an ISO date-time such as 2024-03-15T10:30:00Z.
+ * Dates use UTC. Date-times without a zone use local time.
+ * Returns null for invalid input.
  */
 export function parseIsoDate(value: string): Date | null {
-  if (!/^\d{4}-\d{2}-\d{2}/.test(value)) {
+  const isoPattern =
+    /^(\d{4}-\d{2}-(\d{2}))(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/;
+  const match = isoPattern.exec(value);
+  if (!match) {
     return null;
   }
+
+  // Date normalizes overflowing days. Check before applying a time zone offset.
+  const [, datePart, day] = match;
+  const calendarDate = new Date(datePart);
+  if (calendarDate.getUTCDate() !== Number(day)) {
+    return null;
+  }
+  if (value === datePart) {
+    return calendarDate;
+  }
+
   const date = new Date(value);
   return Number.isNaN(date.getTime()) ? null : date;
 }
