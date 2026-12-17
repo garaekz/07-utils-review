@@ -49,10 +49,15 @@ export function parseIsoDate(value: string): Date | null {
 /**
  * Splits an array into chunks of the given size. The last chunk may be
  * shorter.
+ * @throws {RangeError} if size is not a positive integer.
  *
  * @example chunk([1, 2, 3, 4, 5], 2) // [[1, 2], [3, 4], [5]]
  */
 export function chunk<T>(items: readonly T[], size: number): T[][] {
+  if (!Number.isInteger(size) || size <= 0) {
+    throw new RangeError("Chunk size must be a positive integer");
+  }
+
   const result: T[][] = [];
   for (let i = 0; i < items.length; i += size) {
     result.push(items.slice(i, i + size));
