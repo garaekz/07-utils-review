@@ -34,11 +34,26 @@ describe("parseIsoDate", () => {
 });
 
 describe("chunk", () => {
-  it("splits an array into chunks", () => {
-    expect(chunk([1, 2, 3, 4, 5], 2)).toEqual([[1, 2], [3, 4], [5]]);
+  it("keeps the partial final chunk without modifying the input", () => {
+    const items = Object.freeze([1, 2, 3, 4, 5]);
+    expect(chunk(items, 2)).toEqual([[1, 2], [3, 4], [5]]);
+  });
+
+  it("omits an empty tail for an exact multiple", () => {
+    expect(chunk([1, 2, 3, 4], 2)).toEqual([[1, 2], [3, 4]]);
+  });
+
+  it("returns one chunk when size exceeds the input length", () => {
+    expect(chunk([1, 2], 3)).toEqual([[1, 2]]);
   });
 
   it("returns an empty array for empty input", () => {
     expect(chunk([], 3)).toEqual([]);
+  });
+
+  it.each([0, -1, 1.5, NaN, Infinity])("rejects invalid size %s", (size) => {
+    // Check empty input first so a missing guard fails before the loop can hang.
+    expect(() => chunk([], size)).toThrow(RangeError);
+    expect(() => chunk([1], size)).toThrow(RangeError);
   });
 });
