@@ -12,12 +12,24 @@ describe("slugify", () => {
 });
 
 describe("formatDuration", () => {
-  it("formats seconds", () => {
-    expect(formatDuration(42_000)).toBe("42s");
+  it.each([
+    [0, "0s"],
+    [499, "0s"],
+    [500, "1s"],
+    [42_000, "42s"],
+    [59_499, "59s"],
+    [59_500, "1m 0s"],
+    [119_999, "2m 0s"],
+    [125_000, "2m 5s"],
+    [3_599_500, "1h 0m 0s"],
+    [3_723_000, "1h 2m 3s"],
+    [86_400_000, "24h 0m 0s"],
+  ])("formats %i milliseconds as %s", (ms, expected) => {
+    expect(formatDuration(ms)).toBe(expected);
   });
 
-  it("formats minutes and seconds", () => {
-    expect(formatDuration(125_000)).toBe("2m 5s");
+  it.each([-1, NaN, Infinity])("rejects invalid duration %s", (ms) => {
+    expect(() => formatDuration(ms)).toThrow(RangeError);
   });
 });
 
