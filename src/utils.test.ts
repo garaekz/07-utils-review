@@ -3,12 +3,16 @@ import { describe, expect, it } from "vitest";
 import { chunk, formatDuration, parseIsoDate, slugify } from "./utils";
 
 describe("slugify", () => {
-  it("lowercases and joins words with dashes", () => {
-    expect(slugify("Hello World")).toBe("hello-world");
-  });
-
-  it("removes punctuation", () => {
-    expect(slugify("What's new?")).toBe("whats-new");
+  it.each([
+    ["Hello World", "hello-world"],
+    ["What's new?", "whats-new"],
+    ["  Foo\t-- bar -\nbaz  ", "foo-bar-baz"],
+    ["--Title---", "title"],
+    ["Cafe\u0301 東京 2024", "café-東京-2024"],
+    [" ?! -- ", ""],
+    ["", ""],
+  ])("turns %j into %j", (input, expected) => {
+    expect(slugify(input)).toBe(expected);
   });
 });
 

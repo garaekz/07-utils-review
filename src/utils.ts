@@ -5,16 +5,17 @@
 import { Temporal } from "@js-temporal/polyfill";
 
 /**
- * Turns a title into a URL-friendly slug.
+ * Turns a title into a lowercase Unicode slug with single hyphen separators.
  *
  * @example slugify("Hello World") // "hello-world"
  */
 export function slugify(input: string): string {
   return input
+    .normalize("NFC")
     .toLowerCase()
-    .trim()
     .replace(/[^\p{L}\p{N}\s-]/gu, "")
-    .replace(/\s+/g, "-");
+    .replace(/[\s-]+/g, "-")
+    .replace(/^-|-$/g, "");
 }
 
 /**
